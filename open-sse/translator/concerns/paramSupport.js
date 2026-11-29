@@ -105,13 +105,18 @@ export function stripUnsupportedParams(provider, model, body) {
         }
       }
     }
-    // CF Workers AI oneOf root schema only accepts content as plain string (#1926)
+    // CF Workers AI oneOf root schema only accepts content as plain string (#1926).
+    // A null content (e.g. a trailing assistant placeholder) is not an array, so it
+    // slips through the array branch and 400s ("'string' not in 'null'"); coerce it too.
     if (rule.flattenContent && Array.isArray(body.messages)) {
       for (const msg of body.messages) {
-        if (msg && Array.isArray(msg.content)) {
+        if (!msg) continue;
+        if (Array.isArray(msg.content)) {
           msg.content = msg.content
             .map(b => (b?.type === "text" && typeof b.text === "string") ? b.text : "")
             .join("");
+        } else if (msg.content == null) {
+          msg.content = "";
         }
       }
     }
