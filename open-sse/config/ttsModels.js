@@ -106,6 +106,13 @@ const PHONON_DEFAULT_VOICE = [
 ];
 
 // ── TTS Config (config-driven, single source of truth) ─────────────────────
+// Voice IDs advertised by OpenRouter's speech models API.
+const OPENROUTER_ELEVENLABS_VOICES = [
+  "george", "sarah", "adam", "alice", "bella", "bill", "brian", "callum",
+  "charlie", "chris", "daniel", "eric", "harry", "jessica", "laura", "liam",
+  "lily", "matilda", "river", "roger", "will",
+].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), type: "tts" }));
+
 export const TTS_MODELS_CONFIG = {
   openai: {
     models: [
@@ -123,11 +130,21 @@ export const TTS_MODELS_CONFIG = {
   },
   openrouter: {
     models: [
+      { id: "elevenlabs/eleven-v4-turbo", name: "Eleven v4 Turbo", type: "tts" },
+      { id: "fish-audio/drama-3", name: "Fish Audio Drama 3", type: "tts" },
+      { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", type: "tts" },
+      { id: "openai/tts-1-hd",        name: "TTS-1 HD",        type: "tts" },
+      { id: "openai/tts-1",           name: "TTS-1",           type: "tts" },
       { id: "google/gemini-2.5-flash-tts", name: "Gemini 2.5 Flash TTS", type: "tts" },
       { id: "heygen/heygen-voice-1-turbo", name: "HeyGen Voice 1 Turbo", type: "tts" },
       { id: "fish-audio/s2.1-pro",       name: "Fish Audio S2.1 Pro",  type: "tts" },
     ],
     voices: {
+      "elevenlabs/eleven-v4-turbo": OPENROUTER_ELEVENLABS_VOICES,
+      "fish-audio/drama-3": [],
+      "openai/gpt-4o-mini-tts": VOICES_FULL,
+      "openai/tts-1":           VOICES_STANDARD,
+      "openai/tts-1-hd":        VOICES_STANDARD,
       "google/gemini-2.5-flash-tts": GEMINI_VOICES,
       "heygen/heygen-voice-1-turbo": HEYGEN_VOICES,
       "fish-audio/s2.1-pro":         VOICES_FULL, // open-ended voice, any accepted

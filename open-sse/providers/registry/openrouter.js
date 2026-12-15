@@ -33,6 +33,11 @@ export default {
     { id: "perplexity/pplx-embed-v1-4b", name: "Perplexity Embed V1 4B", kind: "embedding" },
     { id: "perplexity/pplx-embed-v1-0.6b", name: "Perplexity Embed V1 0.6B", kind: "embedding" },
     { id: "nvidia/llama-nemotron-embed-vl-1b-v2:free", name: "NVIDIA Nemotron Embed VL 1B V2 (Free)", kind: "embedding" },
+    { id: "elevenlabs/eleven-v4-turbo", name: "Eleven v4 Turbo (via OpenRouter)", kind: "tts" },
+    { id: "fish-audio/drama-3", name: "Fish Audio Drama 3 (via OpenRouter)", kind: "tts" },
+    { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", kind: "tts" },
+    { id: "openai/tts-1-hd", name: "TTS-1 HD", kind: "tts" },
+    { id: "openai/tts-1", name: "TTS-1", kind: "tts" },
     { id: "google/gemini-2.5-flash-tts", name: "Gemini 2.5 Flash TTS", kind: "tts" },
     { id: "heygen/heygen-voice-1-turbo", name: "HeyGen Voice 1 Turbo", kind: "tts" },
     { id: "fish-audio/s2.1-pro", name: "Fish Audio S2.1 Pro", kind: "tts" },
@@ -52,9 +57,9 @@ export default {
     headers: {"HTTP-Referer":"https://endpoint-proxy.local","X-Title":"Endpoint Proxy"},
   },
   ttsConfig: {
-    baseUrl: "https://openrouter.ai/api/v1/chat/completions",
+    baseUrl: "https://openrouter.ai/api/v1/audio/speech",
     speechUrl: "https://openrouter.ai/api/v1/audio/speech",
-    defaultModel: "google/gemini-2.5-flash-tts",
+    defaultModel: "openai/gpt-4o-mini-tts",
     headers: {"HTTP-Referer":"https://endpoint-proxy.local","X-Title":"Endpoint Proxy"},
   },
   embeddingConfig: {
