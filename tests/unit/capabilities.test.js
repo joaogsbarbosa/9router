@@ -20,6 +20,21 @@ describe("getCapabilitiesForModel", () => {
     // the superseded text-only Flash id stays text-only
     expect(getCapabilitiesForModel("opencode-go", "deepseek-v4-flash").vision).toBe(false);
   });
+
+  it("resolves hyphenated version ids against dotted table entries", () => {
+    // Kenari-style ids spell versions with hyphens; the tables key the dotted
+    // spelling, so without normalization they fell through to the *glm-5*
+    // pattern at 200k.
+    expect(getCapabilitiesForModel("kenari", "glm-5-3-flash")).toMatchObject({
+      contextWindow: 1000000,
+      maxOutput: 131072,
+    });
+    expect(getCapabilitiesForModel("kenari", "glm-5-2").contextWindow).toBe(1000000);
+    expect(getCapabilitiesForModel(undefined, "deepseek-v4-1-flash")).toMatchObject({
+      contextWindow: 1000000,
+      maxOutput: 384000,
+    });
+  });
   const claudeSonnet5Expected = {
     contextWindow: 1000000,
     maxOutput: 128000,

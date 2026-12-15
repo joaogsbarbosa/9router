@@ -84,6 +84,47 @@ describe("model catalog", () => {
     expect(getCatalogModalities(undefined, "glm-4.6v")).toBeNull();
   });
 
+  it("files full catalog limits for models no registry entry covers", () => {
+    // Dynamically fetched providers (OpenRouter lists no LLM models in the
+    // registry) and custom nodes never appear in entries, so the delta loop
+    // never wrote their limits and clients fell back to the 200k floor.
+    const dynamic = {
+      openrouter: {
+        models: {
+          "meta/muse-ember-1.1:free": { limit: { context: 1048576, output: 524288 } },
+          "z-ai/glm-5.3-flash": { limit: { context: 1000000, output: 131072 } },
+        },
+      },
+    };
+    const { providers } = build(dynamic, entries);
+    expect(providers.openrouter["meta/muse-ember-1.1:free"]).toEqual({ contextWindow: 1048576, maxOutput: 524288 });
+    expect(providers.openrouter["z-ai/glm-5.3-flash"]).toEqual({ contextWindow: 1000000, maxOutput: 131072 });
+
+    capabilities.setCatalogSource({
+      getModalities: () => null,
+      getLimits: (provider, model) => providers[provider]?.[model] || null,
+    });
+    try {
+      const caps = capabilities.getCapabilitiesForModel("openrouter", "meta/muse-ember-1.1:free");
+      expect(caps.contextWindow).toBe(1048576);
+      expect(caps.maxOutput).toBe(524288);
+    } finally {
+      capabilities.setCatalogSource(null);
+    }
+  });
+
+  it("does not file full limits over a covered registry entry", () => {
+    // glm/glm-4.6v IS in entries: its limits stay on the delta path (only the
+    // context disagrees by more than the tolerance), filed under the local
+    // id, with nothing written under the upstream name.
+    const coveredCatalog = {
+      zai: { models: { "glm-4.6v": { limit: { context: 1000000, output: 131072 } } } },
+    };
+    const { providers } = build(coveredCatalog, entries);
+    expect(providers.zai).toBeUndefined();
+    expect(providers.glm["glm-4.6v"]).toEqual({ contextWindow: 1000000 });
+  });
+
   it("passes the gateway to the catalog reader when refining", () => {
     const seen = [];
     capabilities.setCatalogSource({

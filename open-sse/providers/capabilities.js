@@ -916,12 +916,20 @@ export function getCapabilitiesForModel(provider, model) {
 
   // 2. Canonical exact, then catalog overlay so provider-scoped models.dev
   //    deltas still apply. Step 1 above still short-circuits.
-  if (MODEL_CAPABILITIES[baseModel]) return refine(MODEL_CAPABILITIES[baseModel], provider, model);
-  if (MODEL_CAPABILITIES[model]) return refine(MODEL_CAPABILITIES[model], provider, model);
+  // Gateways also spell version numbers with hyphens where the tables use dots
+  // ("glm-5-3-flash" for "glm-5.3-flash", "deepseek-v4-1-flash" for
+  // "deepseek-v4.1-flash") and carry ":free"-style suffixes the tables omit, so
+  // the exact and pattern steps also try those variants. Original ids win first.
+  const normalizedModel = baseModel.replace(/(\d)-(\d)/g, "$1.$2");
+  const bareModel = normalizedModel.split(":")[0];
+  for (const candidate of [baseModel, model, normalizedModel, bareModel]) {
+    if (MODEL_CAPABILITIES[candidate]) return refine(MODEL_CAPABILITIES[candidate], provider, model);
+  }
 
   // 3. Pattern match (first match wins), refined by catalog + name heuristic
   for (const { pattern, caps } of PATTERN_CAPABILITIES) {
-    if (matchPattern(pattern, baseModel) || matchPattern(pattern, model)) {
+    if (matchPattern(pattern, baseModel) || matchPattern(pattern, model)
+      || matchPattern(pattern, normalizedModel) || matchPattern(pattern, bareModel)) {
       return refine(caps, provider, model);
     }
   }

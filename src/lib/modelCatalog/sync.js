@@ -95,6 +95,18 @@ export function build(catalog, entries) {
   // Index once: the raw upstream record per provider+model for limits, and the
   // modalities each gateway declares for it.
   const byProvider = {};
+  const providers = {};
+  // Registry entries keep the delta path below (their contextLength, when the
+  // registry declares one, is the gateway's own number). Every other catalog
+  // model — dynamically fetched providers such as OpenRouter, whose registry
+  // entry lists no LLM models, and custom openai-compatible nodes — gets its
+  // full catalog limits filed in the loop below, keyed by provider + model
+  // like modalities, so refine() can apply them instead of the 200k floor.
+  const covered = new Set();
+  for (const { provider, model } of entries) {
+    covered.add(`${provider}:${baseId(model)}`);
+    covered.add(`${PROVIDER_ALIASES[provider] || provider}:${baseId(model)}`);
+  }
   // Modalities are recorded per gateway upstream and gateways disagree about the
   // same weights — some do not proxy images at all — so the key is provider +
   // model. Keying by model id alone let short ids collide across vendors: "auto",
@@ -108,6 +120,21 @@ export function build(catalog, entries) {
     for (const [modelId, model] of Object.entries(provider?.models || {})) {
       const id = baseId(modelId);
       modelsById[id] = model;
+      const isCovered = covered.has(`${providerId}:${id}`)
+        || locals.some((local) => covered.has(`${local}:${id}`));
+      if (!isCovered) {
+        const { context, output } = model?.limit || {};
+        const limits = {
+          ...(Number.isFinite(context) && context > 0 ? { contextWindow: context } : {}),
+          ...(Number.isFinite(output) && output > 0 ? { maxOutput: output } : {}),
+        };
+        if (Object.keys(limits).length) {
+          (providers[providerId] ||= {})[modelId] = limits;
+          for (const local of locals) {
+            if (local !== providerId) (providers[local] ||= {})[modelId] = limits;
+          }
+        }
+      }
       // One entry per provider+model: several upstream ids can normalize to the
       // same model (claude-opus-4-thinking:1024, :8192, :32768 …) and must not
       // stack their modalities.
@@ -132,7 +159,6 @@ export function build(catalog, entries) {
 
   // Limits belong to the gateway — each truncates differently — so only the
   // matching provider's own numbers are used, keyed by provider + model.
-  const providers = {};
   for (const { provider, model, contextLength, current } of entries) {
     const alias = PROVIDER_ALIASES[provider];
     const upstream = catalog[provider] ? provider : (alias && catalog[alias] ? alias : null);
