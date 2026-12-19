@@ -67,34 +67,6 @@ function comboSeatCapabilities(seat) {
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
 }
 
-/**
- * Resolve the selectable reasoning levels every reasoning-capable combo seat
- * can serve, returning their intersection (levels common to all). Any seat
- * can serve a fallback request, so advertising only the intersection keeps a
- * client-chosen level valid across all seats. Returns undefined when no seat
- * has resolvable thinking levels, so the field is omitted like individual
- * models without reasoning.
- */
-function comboThinkingLevels(comboModels) {
-  const levelSets = [];
-  for (const seat of comboModels) {
-    if (typeof seat !== "string") continue;
-    const slash = seat.indexOf("/");
-    if (slash <= 0) continue;
-    const alias = seat.slice(0, slash);
-    const model = seat.slice(slash + 1).replace(/\([^()]+\)\s*$/, "").trim();
-    const providerId = ALIAS_TO_PROVIDER_ID[alias] || alias;
-    const levels = getThinkingLevels(providerId, model);
-    if (Array.isArray(levels) && levels.length > 0) {
-      levelSets.push(levels);
-    }
-  }
-  if (levelSets.length === 0) return undefined;
-  return levelSets.reduce((acc, levels) =>
-    acc.filter((l) => levels.includes(l)), levelSets[0]
-  );
-}
-
 // Per-provider live model resolvers. Each receives a connection record and
 // returns { models: [{ id, name? }, ...] } | null on failure.
 // Adding a provider here makes /v1/models prefer the live catalog for it.
@@ -483,8 +455,6 @@ export async function buildModelsList(kindFilter, options = {}) {
       const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
       if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
       if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
-      const thinkingLevels = comboThinkingLevels(combo.models);
-      if (Array.isArray(thinkingLevels)) entry.thinking_levels = thinkingLevels;
     }
     models.push(entry);
   }
